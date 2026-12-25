@@ -29,6 +29,10 @@ Without the files the app says what it misses and goes back to the launcher.
 Saved games go into `/fodder/Saves`, and, in a debug build, the log
 (`fodder-log.txt`) into `/fodder`.
 
+A `/fodder/script.txt` with lines plays input at set times, for a test with
+nobody there, and keeps a record in `/fodder/fodder-test.txt`
+(`components/openfodder/port/of_script.h`).
+
 `/fodder/args.txt` can hold options, one on each line: OpenFodder's own
 (`--skipintro`, `--cheats`, `--columns` and `25`, `--rows` and `15`) and
 `--port-square` (square pixels, a wider picture).

@@ -437,7 +437,11 @@ void ofp_present(const uint16_t* picture, int w, int h) {
         shotAsked = false;
         char name[80];
         snprintf(name, sizeof(name), OF_GAME_DIR "/shot%03d.ppm", shots++);
-        ESP_LOGI(TAG, "script: %s, %dx%d%s", name, w, h, of_write_ppm(name, picture, w, h) ? "" : " (not written)");
+        // Not inside the log call: the release build has no log, and the
+        // arguments of a log call that is compiled out are never computed.
+        const bool written = of_write_ppm(name, picture, w, h);
+        ESP_LOGI(TAG, "script: %s, %dx%d%s", name, w, h, written ? "" : " (not written)");
+        testLine("%u ms: %s%s", (unsigned)ofp_ticks_ms(), name, written ? "" : " (not written)");
     }
     if (endAsked) {
         ESP_LOGI(TAG, "script: the end");

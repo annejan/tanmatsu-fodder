@@ -99,9 +99,10 @@ not there: nobody has played this port.
 | badge 2 | 5749750 | `cSurface::draw` replaced: 8 bit pixels and a table straight to RGB565; `scandir` errors silenced | 49.9 to 50.1 pictures a second, main thread 27% busy |
 | badge 3 | e78b163 | Input script, a focus event at the start (the pointer did not move without) | The script went from the campaign menu through the recruits' hill to the briefing of mission 1 (pictures kept on the card and looked at). Cannon Fodder 2 mission 1 by options: runs, the effects heard by the microphone (-39 to -44 dBFS, the room is -54.7) |
 | badge 4 | 46c793f | Three picture buffers, no wait in the present call | not installed by itself |
+| release 1 | 240af7a | The script and a test record in every build | The test round below: all runs to their end |
 | badge 5 | 86c1146 | The AMF player | Cannon Fodder 2 from the menu into mission 1 with its music; Cannon Fodder mission 1 with the Amiga files |
 
-`RELEASE=1` builds and links at 86c1146 (1572304 bytes, 24 pages); it was never installed.
+`RELEASE=1` at 240af7a (1578272 bytes, 25 pages) ran on the badge in the test round below.
 
 The debug build of 86c1146 is 1747248 bytes, 27 pages. It was deleted from AppFS after the last run, as the
 owner asked.
@@ -153,6 +154,31 @@ Badge 5 (86c1146), from the log on the card:
   panel today, or the panel was dark. So no picture of the panel was seen. The pictures that were looked at are the port's own
   RGB565 buffers, written to the card by the script.
 
+## The test round with nobody there (2026-12-25, evening)
+
+The owner asked for tests without them. The release build has no log and no console, so the input script
+and a record on the card (`/sd/fodder/fodder-test.txt`, a line every 4 s) now work in every build when
+`script.txt` has lines (f537d8a, 240af7a). Release build of 240af7a, 1578272 bytes, 25 pages. 27 minutes of
+badge time in two claims.
+
+| Test | Result |
+|---|---|
+| Release build: installs, starts | pass (it had never been installed) |
+| Release, Cannon Fodder from the menu by script, 56 s | pass by the numbers: 49.1 to 49.9 ticks a second from second 30 on, with the Amiga sound at 101 to 169 ms a second; the script's end, back in the launcher. No picture: see the failure below |
+| Release, Cannon Fodder 2 from the menu by script, 56 s | pass by the numbers: 48.5 to 50.2 ticks a second from second 30 on (45.7 once); back in the launcher |
+| Free memory, release, in a mission | PSRAM 23.4 to 23.7 MB, least ever 23.15 MB; internal 205 KB, least ever 149 to 152 KB (128 KB in the soak) |
+| Music, Amiga files, Cannon Fodder (menu, hill, briefing) | pass: -44 to -51 dBFS at 1.0 to 1.6 kHz for 14 s, the room was -59 |
+| Music, AMF, Cannon Fodder 2 (hill, briefing) | pass: -40 to -45 dBFS in two stretches, -55 between them (the room was -59) |
+| Exit three times in a row (the script's `quit`, as the window's close button: the engine's own `exit()`) | pass: "quitting to the launcher" 14.0 s after each start, the launcher answered each time, and each next start was a clean one (reset reason 3, no "the run before this one crashed" line; the soak was the start after the third) |
+| Soak: 10.5 minutes of scripted clicks, shots, map key and space in Cannon Fodder 2 | pass: ran to the script's end at 632 s. PSRAM free 23.68 MB at the start of play, 23.54 MB from the second quarter on to the end; internal free went up (186 KB to 202 KB); game stack mark 515772 the whole run. No leak seen |
+| Frame rate in the soak | median 49.9 ticks a second; 40 of 146 lines are below 48 (36.7 to 47.9). Those lines have the music's mixing time (about 26 ms a second), so they are most likely the screens between missions (briefing, "try again", loading), which run in the engine's other pacing mode. Not proven: the record does not say which screen was shown |
+| A kept picture (`shot`) in the release build | **fail**, fixed after the round and not run again: the write was an argument of a log call, and the release build compiles log calls out. So the release runs have no picture as proof |
+| The camera | fail: black again, also with a fixed exposure |
+
+After the round: the app is deleted from AppFS (107 pages free, only Graceloader left), the data of both
+games stays on the card, `args.txt` and `script.txt` are comment-only, `fodder-test.txt` (33 KB) is on
+the card.
+
 ## Not verified
 
 - No person has played it: not the keys, not a USB mouse, not the sound by ear, not a whole mission.
@@ -166,7 +192,9 @@ Badge 5 (86c1146), from the log on the card:
 - The AMF player against the original DOS player: it was compared with libopenmpt only (below).
 - Saving and loading a game; the "ABOUT" screen; the intro (the runs used `--skipintro`); the map overview
   (M), which uses the shrink path of `SDL_RenderCopy`; missions beyond the first of each game.
-- The release build on the badge.
+- The release build with a person, or with a picture as proof (the round above has numbers and sound only).
+- The power button: the three exit tests went through the engine's `exit()`, which is where the power
+  button's quit request also ends, but nothing pressed the button.
 - The Amiga sound path (`cSound_Amiga` on `SDL_OpenAudioDevice`): compiled, never run.
 
 ## Lessons for the skill
@@ -189,6 +217,10 @@ Badge 5 (86c1146), from the log on the card:
 - A module player can be checked without ears: render the same file with `ffmpeg -i x.AMF -f s16le` (ffmpeg with libopenmpt) and compare the level per 0.1 s and the strongest frequency per 0.5 s. The waveforms themselves do not correlate (a 0.7% pitch difference is enough). Left and right must be compared apart: a narrower stereo width looked like a 43 times louder channel. Source: host/amf2raw.cpp; this session's tools. Badge: no. Belongs: audio.md; diagnostics.md, "Test on the host first".
 - The engine's Paula mixer (from ScummVM, for the Amiga music) costs 112 to 181 ms a second on the badge at 44100 Hz, four to six times the AMF player. Source: fodder-log of 86c1146. Badge: yes. Belongs: audio.md.
 - `badge_look` gave an all-black picture five times on 2026-12-25, all of this app while its log said pictures were shown: check the camera with one picture of the launcher before a run that depends on it, and have the app write its own picture to the card as the fallback. Source: this session. Badge: yes. Belongs: tanmatsu skill references/unattended.md.
+- A function call with a side effect inside `ESP_LOGI(...)` does not run in a build with the log compiled out: `ESP_LOGI(TAG, "%s", write_file() ? "" : "failed")` wrote the file in the debug build and nothing in the release build. Keep work out of log arguments; test the release build for what the debug build did. Source: port/of_tanmatsu.cpp `ofp_present` (the commit after 240af7a). Badge: yes. Belongs: tanmatsu skill references/unattended.md; release.md checklist.
+- A release build has no log and no console, so a test with nobody there needs its own record: here a script on the card switches on a 4 s line in a file on the card (frame rate, ticks, free and least-ever heap, stack mark, reset reason at the start, "quitting" at the end), and main.c adds a line when the crash record says the run before crashed. With that, install, both games, three exits and a 10 minute soak of the release build took 27 minutes of badge time. Source: port/of_tanmatsu.cpp `testLine`, main/main.c (f537d8a). Badge: yes. Belongs: tanmatsu skill references/unattended.md; release.md.
+- OpenFodder's quit is `exit(0)` from the game thread while its timer thread still runs: on a PC build that is "terminate called without an active exception"; on the badge `-Wl,--wrap=exit` goes straight to the launcher and never runs the destructors. Source: openfodder Source/Fodder.cpp:19231; port/of_tanmatsu.cpp `__wrap_exit`. Badge: yes (three exits). Belongs: scaffold/patching.md.
+- `badge_status` showed more minutes left than the claim could have (10 of 15 after 10 minutes): do not plan on its number, keep your own clock. Source: this session, 17:28. Badge: yes. Belongs: shared-badge.md; mcp/tanmatsu_mcp.py.
 - A GOG installer for Linux (`gog_*.sh`, makeself) is a zip archive after the script: `unzip -q installer.sh -d dir` opens it without running it (unzip warns about the extra bytes at the start and returns 1); the game is in `data/noarch/data`. Source: this port's scout. Badge: no. Belongs: choosing.md or storage-memory.md, game data.
 - Two sub-sessions of one coordinator session have the same identity for the tanmatsu MCP server: `badge_claim` of the second replaces the claim of the first without an error, `badge_status` shows the other's claim as "(yours)", and the first then gets "outside the SD folders of your claim" or "claim the badge first". A sub-session must read `badge_status` and compare the holder's name with its own before each badge step, and a coordinator must give the badge to one sub-session at a time. Source: this session, 2026-12-25 13:37, fodder-port and hexen2-port. Badge: yes. Belongs: shared-badge.md; mcp/tanmatsu_mcp.py (a claim by another holder name should fail or warn).
 - ImageMagick's policy on this machine refuses to write outside the current folder and to `-`: run `magick` in the folder of its output. Source: this session. Badge: no. Belongs: nowhere in the skill (machine note).
