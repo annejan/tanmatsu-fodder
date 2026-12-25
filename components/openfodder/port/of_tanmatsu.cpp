@@ -69,7 +69,7 @@ TaskHandle_t      gameHandle, leaveHandle;
 std::atomic<bool> quitAsked {false};
 char              errorText[320];
 
-uint16_t* pictures[2];
+uint16_t* pictures[3];  // one on its way to the panel, one waiting, one to draw into
 int       pictureNumber;
 bool      displayReady;
 bool      squarePixels;
@@ -211,7 +211,8 @@ void gameTask(void*) {
 
     pictures[0] = tpk_display_alloc_buffer(OFP_MAX_W, OFP_MAX_H);
     pictures[1] = tpk_display_alloc_buffer(OFP_MAX_W, OFP_MAX_H);
-    if (pictures[0] == nullptr || pictures[1] == nullptr || tpk_display_init(OFP_MAX_W, OFP_MAX_H) != ESP_OK) {
+    pictures[2] = tpk_display_alloc_buffer(OFP_MAX_W, OFP_MAX_H);
+    if (pictures[0] == nullptr || pictures[1] == nullptr || pictures[2] == nullptr || tpk_display_init(OFP_MAX_W, OFP_MAX_H) != ESP_OK) {
         fail("Could not start the display.");
     }
     displayReady = true;
@@ -372,12 +373,6 @@ uint16_t* ofp_picture(void) {
 }
 
 void ofp_present(const uint16_t* picture, int w, int h) {
-    // Not before the panel has the picture before this one: a picture that
-    // replaces another in the queue was drawn for nothing.
-    const uint16_t* before = pictures[pictureNumber ^ 1];
-    while (tpk_display_picture_busy(before)) {
-        vTaskDelay(1);
-    }
     // A 320x200 picture was made for a 4:3 monitor: pixels 1.2 times as tall
     // as wide. So was 320x225 (the Amiga's PAL screen).
     float aspect = 1.0f;
@@ -390,7 +385,16 @@ void ofp_present(const uint16_t* picture, int w, int h) {
     }
     tpk_display_set_pixel_aspect(aspect);
     tpk_display_present_async_sized(picture, (size_t)w, (size_t)h, (size_t)w);
-    pictureNumber ^= 1;
+    // No wait here: the engine holds its picture lock, and its 50 Hz tick
+    // waits for that. Of three pictures one is always free: a picture that
+    // still waits is replaced by this one.
+    for (int i = 1; i <= 2; i++) {
+        const int next = (pictureNumber + i) % 3;
+        if (!tpk_display_picture_busy(pictures[next])) {
+            pictureNumber = next;
+            break;
+        }
+    }
 #ifndef OF_RELEASE
     if (shotAsked) {
         shotAsked = false;
