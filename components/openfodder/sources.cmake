@@ -20,7 +20,11 @@ set(OF_PORT_SRCS
     ${OF_BASE}/port/of_sdl.cpp
     ${OF_BASE}/port/of_mixer.cpp
     ${OF_BASE}/port/of_scripting.cpp
+    ${OF_BASE}/port/of_surface.cpp
 )
+
+# cSurface::draw(short, short) is port/of_surface.cpp's.
+set(OF_LINK_OPTIONS "-Wl,--wrap=_ZN8cSurface4drawEss")
 
 set(OF_INCS ${OF_BASE}/shim ${OF_BASE}/port ${OF_SRC})
 

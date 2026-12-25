@@ -17,6 +17,7 @@
 #include <mutex>
 
 #include "of_platform.h"
+#include "of_texture.h"
 
 struct SDL_Window {
     int w, h;
@@ -28,6 +29,10 @@ struct SDL_Texture {
     const void*     pixels;
     int             w, h, pitch;
     SDL_PixelFormat format;
+    // Set by of_texture_indexed(): the picture as 8 bit pixels with a table.
+    const uint8_t* indexed;
+    int            skipX, skipY;
+    uint16_t       table[256];
 };
 struct SDL_mutex {
     std::recursive_mutex m;
@@ -309,9 +314,20 @@ void SDL_DestroyTexture(SDL_Texture* t) {
 
 int SDL_UpdateTexture(SDL_Texture* t, const SDL_Rect*, const void* pixels, int pitch) {
     // No copy: the engine draws the texture before it changes the surface.
-    t->pixels = pixels;
-    t->pitch  = pitch;
+    t->pixels  = pixels;
+    t->pitch   = pitch;
+    t->indexed = nullptr;
     return 0;
+}
+
+void of_texture_indexed(SDL_Texture* t, const uint8_t* pixels, const uint32_t* xrgb, int colours, int skipX,
+                        int skipY) {
+    t->indexed = pixels;
+    t->skipX   = skipX;
+    t->skipY   = skipY;
+    for (int i = 0; i < 256; i++) {
+        t->table[i] = i != 0 && i < colours ? to565(xrgb[i]) : 0;
+    }
 }
 
 int SDL_SetTextureBlendMode(SDL_Texture*, SDL_BlendMode) {
@@ -327,7 +343,7 @@ int SDL_SetTextureColorMod(SDL_Texture*, Uint8, Uint8, Uint8) {
 }
 
 int SDL_RenderCopy(SDL_Renderer*, SDL_Texture* t, const SDL_Rect* src, const SDL_Rect*) {
-    if (t == nullptr || t->pixels == nullptr) {
+    if (t == nullptr || (t->pixels == nullptr && t->indexed == nullptr)) {
         return -1;
     }
     SDL_Rect s = {0, 0, t->w, t->h};
@@ -356,6 +372,41 @@ int SDL_RenderCopy(SDL_Renderer*, SDL_Texture* t, const SDL_Rect* src, const SDL
     const uint32_t t1 = ofp_micros();
     statPresentUs += t1 - t0;
 
+    if (t->indexed != nullptr) {
+        // The engine's own 8 bit picture (port/of_surface.cpp).
+        int w = s.w, h = s.h;
+        if (w > OFP_MAX_W || h > OFP_MAX_H) {
+            // A whole map: made smaller, nearest pixel, to the shape of the
+            // game's screen.
+            w = OFP_MAX_W;
+            h = OFP_MAX_W * 200 / 320;
+        }
+        pictureW = w;
+        pictureH = h;
+        const uint16_t* table = t->table;
+        for (int y = 0; y < h; y++) {
+            const int      sy  = s.y + (h == s.h ? y : (int)((int64_t)y * s.h / h));
+            const uint8_t* in  = t->indexed + (size_t)sy * t->w + s.x;
+            uint16_t*      out = picture + (size_t)y * w;
+            if (sy < t->skipY) {
+                memset(out, 0, (size_t)w * 2);
+            } else if (w == s.w) {
+                for (int x = 0; x < w; x++) {
+                    out[x] = table[in[x]];
+                }
+            } else {
+                for (int x = 0; x < w; x++) {
+                    out[x] = table[in[(int64_t)x * s.w / w]];
+                }
+            }
+            // The engine leaves the first columns of a picture black.
+            for (int x = 0; x < w && s.x + (int)((int64_t)x * s.w / w) < t->skipX; x++) {
+                out[x] = 0;
+            }
+        }
+        statConvertUs += ofp_micros() - t1;
+        return 0;
+    }
     const bool plain = t->format.BytesPerPixel == 4 && t->format.Rmask == 0xFF0000 && t->format.Gmask == 0x00FF00 &&
                        t->format.Bmask == 0x0000FF;
     if (plain && s.w <= OFP_MAX_W && s.h <= OFP_MAX_H) {

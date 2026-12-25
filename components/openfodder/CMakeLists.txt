@@ -37,7 +37,7 @@ of_source_options()
 
 # Upstream's code is not ours to fix: no warnings for it. Small code where
 # speed does not matter: the JSON and option parsers are large templates.
-set_property(SOURCE ${OF_SRCS} port/of_scripting.cpp APPEND PROPERTY COMPILE_OPTIONS -w -std=gnu++17)
+set_property(SOURCE ${OF_SRCS} port/of_scripting.cpp port/of_surface.cpp APPEND PROPERTY COMPILE_OPTIONS -w -std=gnu++17)
 set_property(SOURCE ${OF_SRC}/Parameters.cpp ${OF_SRC}/Campaign.cpp ${OF_SRC}/GameData.cpp
     APPEND PROPERTY COMPILE_OPTIONS -Os)
 set_property(SOURCE port/of_sdl.cpp port/of_mixer.cpp port/of_tanmatsu.cpp
@@ -45,7 +45,7 @@ set_property(SOURCE port/of_sdl.cpp port/of_mixer.cpp port/of_tanmatsu.cpp
 
 # exit() goes back to the launcher, and the working folder is the game's
 # folder on the card (port/of_tanmatsu.cpp).
-target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=exit" "-Wl,--wrap=getcwd")
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=exit" "-Wl,--wrap=getcwd" ${OF_LINK_OPTIONS})
 
 if(OF_RELEASE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE OF_RELEASE=1)

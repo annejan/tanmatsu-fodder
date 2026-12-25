@@ -323,6 +323,8 @@ void of_tanmatsu_start(of_fatal_fn fatal) {
     }
 #endif
     heap_caps_register_failed_alloc_callback(allocFailed);
+    // The engine looks for every release it knows, in upper and lower case.
+    esp_log_level_set("scandir", ESP_LOG_NONE);
     usb_mouse_start();
     of_input_start();
 
