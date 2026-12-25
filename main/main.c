@@ -197,6 +197,13 @@ void app_main(void) {
     tpk_crashlog_report_stall();
     tpk_sdlog_flush();
     if (crashed) {
+        // For a test with nobody there (port/of_tanmatsu.cpp, kTestFile).
+        FILE* test = fopen(OF_GAME_DIR "/fodder-test.txt", "r+");
+        if (test != NULL) {
+            fseek(test, 0, SEEK_END);
+            fputs("start: the run before this one crashed\n", test);
+            fclose(test);
+        }
         // This run only reports the crash of the previous one.
         tpk_sdlog_stop();
         bsp_device_restart_to_launcher();

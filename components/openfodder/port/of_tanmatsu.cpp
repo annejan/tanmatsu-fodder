@@ -41,6 +41,8 @@ extern "C" {
 #include "tpk_sdlog.h"
 
 #include "of_input.h"
+#include "esp_app_desc.h"
+#include "esp_system.h"
 #include "of_platform.h"
 #include "of_script.h"
 #include "usb_mouse.h"
@@ -75,13 +77,31 @@ bool      displayReady;
 bool      squarePixels;
 uint32_t  endAtMs;  // --port-seconds: leave by itself, for a run with nobody there
 
-#ifndef OF_RELEASE
 // script.txt: input, kept pictures and the end of a run with nobody there.
+// In every build, so that the release build can be tested as it is. A run
+// with a script also keeps a record on the card (kTestFile): the release
+// build has no log.
 OfScript                script;
 bool                    scripted, shotAsked, endAsked;
 int                     shots;
 std::deque<ofp_event_t> scriptEvents;
-#endif
+const char* const       kTestFile = OF_GAME_DIR "/fodder-test.txt";
+
+void testLine(const char* format, ...) {
+    if (!scripted) {
+        return;
+    }
+    FILE* f = fopen(kTestFile, "a");
+    if (f == nullptr) {
+        return;
+    }
+    va_list args;
+    va_start(args, format);
+    vfprintf(f, format, args);
+    va_end(args);
+    fputc('\n', f);
+    fclose(f);
+}
 
 [[noreturn]] void quitToLauncher() {
     // The game that ends and the power button can both get here.
@@ -93,6 +113,7 @@ std::deque<ofp_event_t> scriptEvents;
     }
     tpk_crashlog_pause(true);
     ESP_LOGI(TAG, "Quitting to the launcher");
+    testLine("%u ms: quitting to the launcher", (unsigned)ofp_ticks_ms());
 #ifndef OF_RELEASE
     tpk_profiler_stop(OF_GAME_DIR "/fodder-profile.bin");
 #endif
@@ -124,11 +145,10 @@ std::deque<ofp_event_t> scriptEvents;
         tpk_display_present_wait_ms(500);
     }
     of_input_stop();
-#ifndef OF_RELEASE
     if (scripted) {
+        testLine("%u ms: error: %s", (unsigned)ofp_ticks_ms(), text);
         quitToLauncher();  // nobody is there to press a key
     }
-#endif
     if (showError != nullptr && endAtMs == 0) {
         showError(errorText);  // waits for a key and starts the launcher
     }
@@ -231,12 +251,6 @@ void gameTask(void*) {
     esp_pthread_set_cfg(&cfg);
 
     std::vector<std::string> args = readArgs();
-#ifndef OF_RELEASE
-    scripted = script.load(OF_GAME_DIR "/script.txt");
-    if (scripted) {
-        ESP_LOGW(TAG, "Input from " OF_GAME_DIR "/script.txt");
-    }
-#endif
     std::vector<char*>       argv;
     for (std::string& a : args) {
         ESP_LOGI(TAG, "argument: %s", a.c_str());
@@ -253,6 +267,7 @@ void gameTask(void*) {
         strlcpy(errorText, "Unknown error", sizeof(errorText));
     }
     ESP_LOGI(TAG, "The game ended (%d)", res);
+    testLine("%u ms: the game ended by itself (%d)", (unsigned)ofp_ticks_ms(), res);
     if (errorText[0] != '\0') {
         const std::string text = std::string("OpenFodder stopped:\n") + errorText;
         fail(text.c_str());
@@ -260,7 +275,6 @@ void gameTask(void*) {
     quitToLauncher();
 }
 
-#ifndef OF_RELEASE
 // Every few seconds: the frame rate and where the port's time goes, the
 // engine's 50 Hz ticks, how idle each core was, free memory. Free sizes
 // only: walking the heap for the largest block made the panel blink in
@@ -306,9 +320,17 @@ void heartbeatTask(void*) {
                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
                  gameHandle ? (unsigned)uxTaskGetStackHighWaterMark(gameHandle) : 0u);
         tpk_sdlog_sync();
+        testLine("%u ms: %.1f fps, %.1f ticks/s, sound %.1f ms/s, %u voices, idle %.0f%% %.0f%%, internal %u free "
+                 "(least %u), PSRAM %u free (least %u), game stack %u left",
+                 (unsigned)ofp_ticks_ms(), (float)s.frames / secs, (float)ticks / secs,
+                 (float)s.mix_us / 1000.0f / secs, (unsigned)s.voices, idle[0], idle[1],
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM),
+                 gameHandle ? (unsigned)uxTaskGetStackHighWaterMark(gameHandle) : 0u);
     }
 }
-#endif
 
 // The power button. The game gets a quit request and ends. A game that loads
 // or hangs does not: a second press, or some seconds, and this task ends it.
@@ -349,13 +371,32 @@ void of_tanmatsu_start(of_fatal_fn fatal) {
     esp_log_level_set("scandir", ESP_LOG_NONE);
     usb_mouse_start();
     of_input_start();
+    scripted = script.load(OF_GAME_DIR "/script.txt");
+    if (scripted) {
+        ESP_LOGW(TAG, "Input from " OF_GAME_DIR "/script.txt");
+        char elf[17];
+        esp_app_get_elf_sha256(elf, sizeof(elf));
+        testLine("start: ELF %s, %s build, reset reason %d, internal %u free, PSRAM %u free", elf,
+#ifdef OF_RELEASE
+                 "release",
+#else
+                 "debug",
+#endif
+                 (int)esp_reset_reason(), (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    }
 
     if (xTaskCreatePinnedToCoreWithCaps(gameTask, "of-game", kGameStack, nullptr, 5, &gameHandle, 0,
                                         MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
         fail("Not enough memory to start the game.");
     }
+#ifdef OF_RELEASE
+    if (scripted)
+#endif
+    {
+        xTaskCreatePinnedToCore(heartbeatTask, "of-heartbeat", 8192, nullptr, 2, nullptr, 1);
+    }
 #ifndef OF_RELEASE
-    xTaskCreatePinnedToCore(heartbeatTask, "of-heartbeat", 6144, nullptr, 2, nullptr, 1);
     // The last minute before the quit, for port-kit/tools/profile_report.py.
     tpk_profiler_start(gameHandle, 0);
 #endif
@@ -395,7 +436,6 @@ void ofp_present(const uint16_t* picture, int w, int h) {
             break;
         }
     }
-#ifndef OF_RELEASE
     if (shotAsked) {
         shotAsked = false;
         char name[80];
@@ -404,9 +444,9 @@ void ofp_present(const uint16_t* picture, int w, int h) {
     }
     if (endAsked) {
         ESP_LOGI(TAG, "script: the end");
+        testLine("%u ms: the script's end", (unsigned)ofp_ticks_ms());
         quitToLauncher();
     }
-#endif
     if (endAtMs != 0 && ofp_ticks_ms() >= endAtMs) {
         ESP_LOGI(TAG, "port: the end (--port-seconds)");
         quitToLauncher();
@@ -430,7 +470,6 @@ bool ofp_poll(ofp_event_t* ev) {
         *ev = {OFP_QUIT, 0, 0, 0};
         return true;
     }
-#ifndef OF_RELEASE
     if (scripted) {
         script.run(ofp_ticks_ms(), scriptEvents, shotAsked, endAsked);
         if (!scriptEvents.empty()) {
@@ -439,7 +478,6 @@ bool ofp_poll(ofp_event_t* ev) {
             return true;
         }
     }
-#endif
     return of_input_poll(ev);
 }
 
