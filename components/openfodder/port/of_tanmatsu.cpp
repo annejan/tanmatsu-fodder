@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <iostream>
 #include <streambuf>
 #include <string>
@@ -41,6 +42,7 @@ extern "C" {
 
 #include "of_input.h"
 #include "of_platform.h"
+#include "of_script.h"
 #include "usb_mouse.h"
 
 // The engine, for the heartbeat's count of its 50 Hz "interrupts".
@@ -72,6 +74,14 @@ int       pictureNumber;
 bool      displayReady;
 bool      squarePixels;
 uint32_t  endAtMs;  // --port-seconds: leave by itself, for a run with nobody there
+
+#ifndef OF_RELEASE
+// script.txt: input, kept pictures and the end of a run with nobody there.
+OfScript                script;
+bool                    scripted, shotAsked, endAsked;
+int                     shots;
+std::deque<ofp_event_t> scriptEvents;
+#endif
 
 [[noreturn]] void quitToLauncher() {
     // The game that ends and the power button can both get here.
@@ -114,6 +124,11 @@ uint32_t  endAtMs;  // --port-seconds: leave by itself, for a run with nobody th
         tpk_display_present_wait_ms(500);
     }
     of_input_stop();
+#ifndef OF_RELEASE
+    if (scripted) {
+        quitToLauncher();  // nobody is there to press a key
+    }
+#endif
     if (showError != nullptr && endAtMs == 0) {
         showError(errorText);  // waits for a key and starts the launcher
     }
@@ -215,6 +230,12 @@ void gameTask(void*) {
     esp_pthread_set_cfg(&cfg);
 
     std::vector<std::string> args = readArgs();
+#ifndef OF_RELEASE
+    scripted = script.load(OF_GAME_DIR "/script.txt");
+    if (scripted) {
+        ESP_LOGW(TAG, "Input from " OF_GAME_DIR "/script.txt");
+    }
+#endif
     std::vector<char*>       argv;
     for (std::string& a : args) {
         ESP_LOGI(TAG, "argument: %s", a.c_str());
@@ -370,6 +391,18 @@ void ofp_present(const uint16_t* picture, int w, int h) {
     tpk_display_set_pixel_aspect(aspect);
     tpk_display_present_async_sized(picture, (size_t)w, (size_t)h, (size_t)w);
     pictureNumber ^= 1;
+#ifndef OF_RELEASE
+    if (shotAsked) {
+        shotAsked = false;
+        char name[80];
+        snprintf(name, sizeof(name), OF_GAME_DIR "/shot%03d.ppm", shots++);
+        ESP_LOGI(TAG, "script: %s, %dx%d%s", name, w, h, of_write_ppm(name, picture, w, h) ? "" : " (not written)");
+    }
+    if (endAsked) {
+        ESP_LOGI(TAG, "script: the end");
+        quitToLauncher();
+    }
+#endif
     if (endAtMs != 0 && ofp_ticks_ms() >= endAtMs) {
         ESP_LOGI(TAG, "port: the end (--port-seconds)");
         quitToLauncher();
@@ -393,6 +426,16 @@ bool ofp_poll(ofp_event_t* ev) {
         *ev = {OFP_QUIT, 0, 0, 0};
         return true;
     }
+#ifndef OF_RELEASE
+    if (scripted) {
+        script.run(ofp_ticks_ms(), scriptEvents, shotAsked, endAsked);
+        if (!scriptEvents.empty()) {
+            *ev = scriptEvents.front();
+            scriptEvents.pop_front();
+            return true;
+        }
+    }
+#endif
     return of_input_poll(ev);
 }
 

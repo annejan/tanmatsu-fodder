@@ -21,6 +21,7 @@ set(OF_PORT_SRCS
     ${OF_BASE}/port/of_mixer.cpp
     ${OF_BASE}/port/of_scripting.cpp
     ${OF_BASE}/port/of_surface.cpp
+    ${OF_BASE}/port/of_script.cpp
 )
 
 # cSurface::draw(short, short) is port/of_surface.cpp's.

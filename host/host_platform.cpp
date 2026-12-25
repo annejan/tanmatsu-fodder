@@ -7,9 +7,7 @@
 //
 //   ofhost <root folder> <output folder> <seconds> [script] -- [OpenFodder's options]
 //
-// A script line is "<milliseconds> <what>": key <scancode> (down and up),
-// move <dx> <dy>, down <button>, up <button>, shot (write the next picture),
-// quit. Lines starting with # are comments.
+// The script: components/openfodder/port/of_script.h.
 
 #include <unistd.h>
 
@@ -26,6 +24,7 @@
 #include <vector>
 
 #include "of_platform.h"
+#include "of_script.h"
 
 int openfodder_main(int argc, char* argv[]);
 
@@ -38,13 +37,9 @@ std::string outDir;
 uint32_t    runMs = 10000;
 uint16_t    buffer[OFP_MAX_W * OFP_MAX_H];
 
-struct Line {
-    uint32_t    ms;
-    std::string what;
-    int         a, b;
-};
-std::deque<Line>        script;
+OfScript                script;
 std::deque<ofp_event_t> events;
+bool                    endAsked;
 bool                    shotAsked;
 int                     shots, frames;
 uint32_t                lastPresentUs, worstGapUs, firstFrameMs;
@@ -58,17 +53,7 @@ uint64_t          mixUs, mixFrames;
 void writePpm(const uint16_t* p, int w, int h) {
     char name[512];
     snprintf(name, sizeof(name), "%s/shot%03d-%dx%d.ppm", outDir.c_str(), shots++, w, h);
-    FILE* f = fopen(name, "wb");
-    if (f == nullptr) {
-        return;
-    }
-    fprintf(f, "P6\n%d %d\n255\n", w, h);
-    for (int i = 0; i < w * h; i++) {
-        const uint16_t v      = p[i];
-        const uint8_t  rgb[3] = {(uint8_t)((v >> 11) << 3), (uint8_t)(((v >> 5) & 63) << 2), (uint8_t)((v & 31) << 3)};
-        fwrite(rgb, 1, 3, f);
-    }
-    fclose(f);
+    of_write_ppm(name, p, w, h);
 }
 
 void finish() {
@@ -92,25 +77,8 @@ void finish() {
 
 void runScript() {
     const uint32_t now = ofp_ticks_ms();
-    while (!script.empty() && script.front().ms <= now) {
-        const Line l = script.front();
-        script.pop_front();
-        if (l.what == "key") {
-            events.push_back({OFP_KEY_DOWN, (uint32_t)l.a, 0, 0});
-            events.push_back({OFP_KEY_UP, (uint32_t)l.a, 0, 0});
-        } else if (l.what == "move") {
-            events.push_back({OFP_MOVE, 0, l.a, l.b});
-        } else if (l.what == "down") {
-            events.push_back({OFP_BUTTON_DOWN, (uint32_t)l.a, 0, 0});
-        } else if (l.what == "up") {
-            events.push_back({OFP_BUTTON_UP, (uint32_t)l.a, 0, 0});
-        } else if (l.what == "shot") {
-            shotAsked = true;
-        } else if (l.what == "quit") {
-            events.push_back({OFP_QUIT, 0, 0, 0});
-        }
-    }
-    if (now >= runMs) {
+    script.run(now, events, shotAsked, endAsked);
+    if (now >= runMs || endAsked) {
         finish();
     }
 }
@@ -215,21 +183,7 @@ int main(int argc, char* argv[]) {
     runMs  = (uint32_t)(atof(argv[3]) * 1000);
     int at = 4;
     if (at < argc && strcmp(argv[at], "--") != 0) {
-        FILE* f = fopen(argv[at], "r");
-        char  line[256];
-        while (f != nullptr && fgets(line, sizeof(line), f)) {
-            Line     l {};
-            char     what[32] = "";
-            unsigned ms       = 0;
-            if (line[0] != '#' && sscanf(line, "%u %31s %d %d", &ms, what, &l.a, &l.b) >= 2) {
-                l.ms   = ms;
-                l.what = what;
-                script.push_back(l);
-            }
-        }
-        if (f != nullptr) {
-            fclose(f);
-        }
+        script.load(argv[at]);
         at++;
     }
     if (at < argc && strcmp(argv[at], "--") == 0) {

@@ -40,7 +40,7 @@ of_source_options()
 set_property(SOURCE ${OF_SRCS} port/of_scripting.cpp port/of_surface.cpp APPEND PROPERTY COMPILE_OPTIONS -w -std=gnu++17)
 set_property(SOURCE ${OF_SRC}/Parameters.cpp ${OF_SRC}/Campaign.cpp ${OF_SRC}/GameData.cpp
     APPEND PROPERTY COMPILE_OPTIONS -Os)
-set_property(SOURCE port/of_sdl.cpp port/of_mixer.cpp port/of_tanmatsu.cpp
+set_property(SOURCE port/of_sdl.cpp port/of_mixer.cpp port/of_tanmatsu.cpp port/of_script.cpp
     APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 
 # exit() goes back to the launcher, and the working folder is the game's

@@ -1,44 +1,53 @@
-Syndicate (FreeSynd) for Tanmatsu
-=================================
+Cannon Fodder (OpenFodder) for Tanmatsu
+=======================================
 
-This app is built from FreeSynd (https://github.com/bni/freesynd), a free
-recreation of the game engine of Syndicate (Bullfrog Productions, 1993). It
-needs the data of the original game, which is not part of this app. The
-parts have these licences. LICENSES/ has every licence text; REUSE.toml and
-the SPDX header of each source file say which file is under which.
+This app is built from OpenFodder (https://github.com/OpenFodder/openfodder),
+a free recreation of the game engine of Cannon Fodder and Cannon Fodder 2
+(Sensible Software, 1993 and 1994). It needs the data of the original games,
+which is not part of this app. The parts have these licences. LICENSES/ has
+every licence text; REUSE.toml and the SPDX header of each source file say
+which file is under which.
 
 The app as a whole is under the GNU General Public License, version 3 or
-later (LICENSES/GPL-3.0-or-later.txt), because FreeSynd is. Each part keeps
+later (LICENSES/GPL-3.0-or-later.txt), because OpenFodder is. Each part keeps
 its own licence. All of them allow this combination.
 
-1. FreeSynd (components/freesynd/freesynd, a git submodule) is copyright
-   the FreeSynd team (its AUTHORS file), under the GNU General Public
-   License, version 3 or later (the header of each file). Its text files in
-   data/lang and data/ref are in the app.
+1. OpenFodder (components/openfodder/openfodder, a git submodule at its tag
+   2.0.0) is copyright (C) 2008-2024 Open Fodder, under the GNU General
+   Public License, version 3 or later (the header of each file). It has
+   parts by others, and these are in the app:
+   - Source/Amiga/paula.cpp, paula.hpp, rjp1.cpp, rjp1.hpp and
+     audiostream.hpp, from ScummVM: copyright the ScummVM developers, under
+     the GNU General Public License, version 2 or later, or version 3 or
+     later (the header of each file).
+   - Source/Utils/md5.cpp and md5.hpp: copyright (C) 2001-2003 Christophe
+     Devine, GPL-2.0-or-later.
+   - Source/Amiga/dernc.cpp, from THViewer: copyright (c) 2007 Alexander
+     Gitter, under the 3-clause BSD licence (OpenFodder's COPYING.BSD.txt).
+   - Source/Utils/json.hpp: copyright (c) 2013-2019 Niels Lohmann, MIT.
+   - Source/Utils/cxxopts.hpp: copyright (c) 2014-2017 Jarryd Beck, MIT.
+   - Source/Utils/SimplexNoise.cpp and .h: copyright (c) 2014-2018
+     Sebastien Rombauts, MIT.
+   - Source/Utils/micropather.cpp and .h: copyright (c) 2000-2013 Lee
+     Thomason, under the zlib licence.
+   - Source/Utils/stb_image.h (Sean Barrett and contributors) and
+     SimplexIslands.hpp: public domain.
+   - Source/Utils/ini.hpp, the Feather INI Parser by Turbine: "You are free
+     to use this however you wish."
+   - Source/Utils/diamondsquare.hpp: by Anders Hafreager
+     (https://github.com/andeplane), with no licence text in the file.
+   The Duktape JavaScript interpreter in Source/Utils is not in the app.
 
-2. UTF8-CPP (components/freesynd/utfcpp, a git submodule) is copyright 2006
-   Nemanja Trifunovic, under the Boost Software License 1.0.
-
-3. CRC++ (components/freesynd/CRCpp, a git submodule) is copyright (c) 2022
-   Daniel Bahr, under the 3-clause BSD licence.
-
-4. libADLMIDI (components/adlmidi/libADLMIDI, a git submodule) is copyright
-   (c) 2010-2014 Joel Yliluoma and (c) 2015-2026 Vitaly Novichkov and
-   contributors, under the GNU General Public License, version 3 or later.
-   Parts of it are under GPL-2.0-or-later (the OPL3 emulator, from DOSBox),
-   LGPL-2.1-or-later, MIT and BSL-1.0. One of its instrument banks,
-   "AIL (Syndicate)", is in the app.
-
-5. tanmatsu-port-kit (port-kit, a git submodule) is copyright (c) 2026
+2. tanmatsu-port-kit (port-kit, a git submodule) is copyright (c) 2026
    Anne Jan Brouwer. The SPDX header of each of its files gives the
    licence: MIT, BSD-2-Clause, or Unlicense OR CC0-1.0.
 
-6. The Tanmatsu port (main, host, components/freesynd/port and shim, the
+3. The Tanmatsu port (main, host, components/openfodder/port and shim, the
    build files and tools) is copyright (c) 2026 Anne Jan Brouwer. The SPDX
    header of each file gives its licence: GPL-3.0-or-later, MIT or CC0-1.0.
    The icons are original art, under the MIT licence.
 
-7. The app binary also has these libraries in it. They are not in this
+4. The app binary also has these libraries in it. They are not in this
    repository: the build gets them from ESP-IDF and from the component
    registry (dependencies.lock has the versions).
    - ESP-IDF v6.0.2 and the Espressif components for USB and the display
@@ -54,5 +63,5 @@ its own licence. All of them allow this combination.
    - bmi270: copyright (c) 2025 Nicolai Electronics and (c) 2023 Bosch
      Sensortec GmbH, under the BSD 3-Clause licence.
 
-Syndicate is a trademark of Electronic Arts. This port is not made, endorsed
-or supported by Electronic Arts or by the FreeSynd team.
+Cannon Fodder is a trademark of its owner. This port is not made, endorsed
+or supported by the owners of the game or by the OpenFodder team.

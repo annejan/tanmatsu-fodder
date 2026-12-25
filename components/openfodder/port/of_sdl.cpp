@@ -501,6 +501,16 @@ int SDL_WarpMouseGlobal(int, int) {
 // Events
 
 int SDL_PollEvent(SDL_Event* event) {
+    // The engine moves its pointer only while the window has the focus, and
+    // it starts without.
+    static bool focused;
+    if (!focused) {
+        focused = true;
+        memset(event, 0, sizeof(*event));
+        event->type         = SDL_WINDOWEVENT;
+        event->window.event = SDL_WINDOWEVENT_FOCUS_GAINED;
+        return 1;
+    }
     ofp_event_t ev;
     if (havePending) {
         ev          = pending;
