@@ -58,7 +58,8 @@ Same engine source and SDL stand-in as the badge build; x86-64, GCC 16, `-O2`.
 
 ## Risks
 
-- Music needs a decision (above). Without it both games have effects and no music.
+- Music needs a decision (above). Without it both games have effects and no music. (Later the same day: the
+  owner chose both ways; `NOTES.md`.)
 - The game is made for a mouse. The badge keys make a pointer; a USB mouse works as in the Syndicate port.
 - The engine has unguarded data shared by its two threads (`mVideo_Ticked`, the list of playing effects).
   Upstream runs that way on a PC; the stand-in calls the "channel finished" function on the game's threads

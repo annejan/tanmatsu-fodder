@@ -14,12 +14,13 @@ not there: nobody has played this port.
 
 ## Open questions for the owner
 
-1. **Music.** There is none now. With the PC data OpenFodder plays WAV files for Cannon Fodder (no release has
-   them) and the `.AMF` modules for Cannon Fodder 2 (needs a module player; SDL_mixer has one, the port has
-   not). With the Amiga's `JON.*`, `WAR.*`, `DES.*` ... files in the data folder it plays the Amiga music for
-   both games with its own Paula mixer, which is in the build already (`cSound_Amiga`, not tried). OpenFodder's
-   data repository has those Amiga files; they are game files that you did not give, so they were not used.
-   Choose: (a) the Amiga files from OpenFodder/data, (b) an AMF player for Cannon Fodder 2 only, (c) no music.
+1. **The Amiga music files** (answered in part, below). They are on the badge's card for Cannon Fodder now
+   (`/sd/fodder/Data/Dos_CD`: 7 `.INS` and 7 `.SNG` files, 0.5 MB), taken from the clone of
+   https://github.com/OpenFodder/data that the scout made for the campaign files. That repository has no
+   licence, and the files are part of the Amiga game. They are in no commit and not in `gamedata/`. Is that
+   what you want on your card, and what may the README tell other people? Now it says where they are and that
+   they have no licence. The same files for Cannon Fodder 2 are not on the card: with them the engine plays
+   the Amiga music and not the DOS modules. They ran on the PC only.
 2. **The campaign files.** `Campaigns/Cannon Fodder.ofc` and `Cannon Fodder 2.ofc` (JSON: mission names, map
    names, goals) come from https://github.com/OpenFodder/data (070a608), which has no licence file. They are
    on the badge's card now. May they go into the app or the store package, or does the user copy them?
@@ -34,7 +35,21 @@ not there: nobody has played this port.
    badge keys give the map (M), the squads (1 2 3) and the cheats, are for a person to judge.
 7. The slug is `com.annejan.fodder`, the title "Cannon Fodder", the icons are a helmet drawn by a script.
 
+- **Music** (through the coordinator, 2026-12-25): "Amiga and AMF as option? Shouldn't be too hard". Both
+  are in: see Decisions.
+- "Have it uninstall after test" (through the coordinator): the app is not on the badge now.
+- "let them copy their data a bit coordinated since I'm not there to put SD in PC": the data of both games
+  is on the card, in `/sd/fodder`.
+
 ## Decisions
+
+- **Music**: the engine's own rule decides, and the port adds no setting. With `JON.INS` in a game's data
+  folder the engine plays the Amiga music and effects for that game (`sGameVersion::CanUseAmigaSound`,
+  `Versions.cpp:275`), through its Paula mixer and `SDL_OpenAudioDevice`. Without it, Cannon Fodder 2 plays
+  its `.AMF` modules through `Mix_LoadMUS`, for which the port has a player (`port/of_amf.cpp`: DSMI Advanced
+  Module Format version 14, 4 channels, the 13 commands that the seven files use), and Cannon Fodder has no
+  music (it asks for WAV files that no release has). The player's output has half the stereo width of the
+  file (the modules are hard left and right).
 
 - **Engine**: OpenFodder at tag 2.0.0 (5eb4136), an unchanged submodule. GPL-3.0-or-later. `SCOUT.md`.
 - **No SDL.** The engine has about 140 calls to SDL 2 and SDL_mixer. `components/openfodder/shim/SDL.h` and
@@ -51,6 +66,11 @@ not there: nobody has played this port.
 - **Audio**: the engine asks for 22050 Hz unsigned 8 bit stereo. The port's mixer keeps chunks in that form
   and makes 44100 Hz signed 16 bit for `tpk_audio` with linear interpolation, 8 channels. Cannon Fodder's
   effects are Creative Voice files: `Mix_LoadWAV_RW` reads block types 1 and 9.
+- **The AMF player was checked on the PC**: `host/amf2raw` plays a module into a file, and `ffmpeg` (with
+  libopenmpt) plays the same module. Over 40 s of each of the seven files the level in steps of 0.1 s
+  correlates 0.89 to 0.99, with no shift in time, and the strongest frequency of each half second is the
+  same in 78 to 97% of them. The levels of the left channel agree within 10% almost everywhere; the right
+  differs because of the half stereo width.
 - **Tasks**: the game's main thread on core 0 (512 KB stack in PSRAM); the engine's own "interrupt" thread
   (a `std::thread`, 50 ticks a second, it draws the map and the sprites) on core 1 with a 256 KB stack in
   PSRAM, through `esp_pthread_set_cfg`.
@@ -77,9 +97,14 @@ not there: nobody has played this port.
 | host 1 | 57b7926 | The engine with the SDL stand-in, on a PC without a window | Both games run their first mission; `SCOUT.md` |
 | badge 1 | 7d00e1f (stamp 57b7926-dirty) | First badge build, debug | Started first time. Cannon Fodder mission 1 for 40 s at 45.8 to 46.0 pictures a second (the game wants 50); main thread 78% busy; clean return to the launcher |
 | badge 2 | 5749750 | `cSurface::draw` replaced: 8 bit pixels and a table straight to RGB565; `scandir` errors silenced | 49.9 to 50.1 pictures a second, main thread 27% busy |
-| badge 3 | e78b163 | Input script, a focus event at the start (the pointer did not move without) | BADGE3 |
+| badge 3 | e78b163 | Input script, a focus event at the start (the pointer did not move without) | The script went from the campaign menu through the recruits' hill to the briefing of mission 1 (pictures kept on the card and looked at). Cannon Fodder 2 mission 1 by options: runs, the effects heard by the microphone (-39 to -44 dBFS, the room is -54.7) |
+| badge 4 | 46c793f | Three picture buffers, no wait in the present call | not installed by itself |
+| badge 5 | 86c1146 | The AMF player | Cannon Fodder 2 from the menu into mission 1 with its music; Cannon Fodder mission 1 with the Amiga files |
 
-`RELEASE=1` builds and links (1565376 bytes, 24 pages); it was not installed.
+`RELEASE=1` builds and links at 86c1146 (1572304 bytes, 24 pages); it was never installed.
+
+The debug build of 86c1146 is 1747248 bytes, 27 pages. It was deleted from AppFS after the last run, as the
+owner asked.
 
 ## Measured on the badge
 
@@ -106,12 +131,39 @@ All in debug builds, Cannon Fodder mission 1 started with `--skipintro --skipbri
   `cSurface::draw` (the 8 to 32 bit pass), 11% in the `memset` that clears the 32 bit surface, 11% in a
   `memcpy`, 15% in the stand-in's 32 to 16 bit pass, 21% in yields while it waits for the tick.
 
-BADGEMEASURE
+Badge 5 (86c1146), from the log on the card:
+
+| | Cannon Fodder 2, DOS sound and AMF music | Cannon Fodder, Amiga files |
+|---|---|---|
+| How | the script: campaign menu, hill, briefing, mission 1 | by options into mission 1 |
+| Pictures and ticks a second in the mission | 50.0 to 50.1; 44.6 and 48.3 in the 4 s with a kept picture | 49.8, 48.8, 49.8; 43.8 with a kept picture |
+| Sound mixer a second | 27 to 34 ms with music, 4.7 ms without | 112 to 181 ms (the engine's Paula mixer, on the audio task) |
+| Idle core 0, core 1 | 72%, 76% | 74%, 58 to 66% |
+| Free PSRAM in the mission | 23.07 MB | 22.83 MB |
+| Free internal RAM | 191 KB | 184 KB |
+| Microphone | the music from the hill on: -41 to -45 dBFS at 1.0 to 1.6 kHz, the room was -58.7 | two sounds at the start of the mission at -40.9 dBFS, the room was -53.5 |
+
+- A kept picture (`shot` in the script) writes 192 KB to the card inside the present call: the 4 s with one
+  show fewer pictures. That is the script's cost, not the game's.
+- Before the three picture buffers (badge 3) the same mission ran at 41 to 45 with both cores 70% idle in
+  some stretches. Badge 5 has such a stretch only where a picture was kept or a mission loaded (40.4 once).
+- The briefing with the helicopter runs in the engine's "vsync" mode (the stand-in paces it to 60 Hz): 42 to
+  50 ticks a second there.
+- The camera (`badge_look`) gave a black picture all five times (all of this app): it does not see the
+  panel today, or the panel was dark. So no picture of the panel was seen. The pictures that were looked at are the port's own
+  RGB565 buffers, written to the card by the script.
 
 ## Not verified
 
 - No person has played it: not the keys, not a USB mouse, not the sound by ear, not a whole mission.
-NOTVERIFIED
+- The panel itself: the camera saw nothing (above). That the display task shows the buffer is known only from
+  the kit's counter ("shown" rises, "replaced 0").
+- The power button's way out; the pointer by the arrow keys; a USB mouse (one was plugged in and found, not
+  moved). The script goes around all of the badge's own input code.
+- A normal start without `args.txt` options on the last build (badge 3 did it, with a script).
+- The Amiga music by the microphone in a menu, where it plays; Cannon Fodder 2 with the Amiga files on the
+  badge (PC only).
+- The AMF player against the original DOS player: it was compared with libopenmpt only (below).
 - Saving and loading a game; the "ABOUT" screen; the intro (the runs used `--skipintro`); the map overview
   (M), which uses the shrink path of `SDL_RenderCopy`; missions beyond the first of each game.
 - The release build on the badge.
@@ -130,7 +182,13 @@ NOTVERIFIED
 - The same engine keeps only the last motion event of a poll round and drops a motion of more than 100 pixels: the stand-in adds all pointer motion since the last poll into one event and clamps it. Source: port/of_sdl.cpp `SDL_PollEvent` (57b7926). Badge: no. Belongs: input.md.
 - SDL_mixer's "channel finished" callback runs on the audio thread in SDL. The engine's callback here changes a `std::vector` without a lock. In a stand-in, run it on the game's thread (at the next `Mix_PlayChannel` or poll) and not on the audio task. Source: port/of_mixer.cpp `reportEnded` (57b7926). Badge: yes (no crash in 3 runs with effects). Belongs: audio.md.
 - Cannon Fodder's PC effects are Creative Voice (VOC) files inside `CF_ENG.DAT`, loaded with `Mix_LoadWAV_RW`: a stand-in for SDL_mixer needs a VOC reader (block types 1 and 9, 8 bit PCM), 60 lines. Source: port/of_mixer.cpp (57b7926). Badge: yes. Belongs: audio.md.
-- One input script format for the host build and the badge's debug build (`<ms> key|move|down|up|shot|end`) lets a walk through the menus be made on the PC in seconds a try and then run unchanged on the badge, with kept pictures (PPM on the card) as proof. Source: port/of_script.h, of_script.cpp (e78b163). Badge: BADGESCRIPT. Belongs: tanmatsu skill references/unattended.md; diagnostics.md, "Test on the host first".
+- One input script format for the host build and the badge's debug build (`<ms> key|move|down|up|shot|end`) lets a walk through the menus be made on the PC in seconds a try and then run unchanged on the badge, with kept pictures (PPM on the card) as proof. Source: port/of_script.h, of_script.cpp (e78b163). Badge: yes. Belongs: tanmatsu skill references/unattended.md; diagnostics.md, "Test on the host first".
+- A wait for the panel in the present call can slow the whole game when the engine presents while it holds a lock that its timer thread needs: here 41 to 45 ticks a second instead of 50, with both cores 70% idle. Three picture buffers and no wait (tpk_display.h says so: "With three pictures the game always has one to draw into") gave 50. An idle CPU with a low frame rate means a wait, not work: look for it before any optimising. Source: port/of_tanmatsu.cpp `ofp_present` (46c793f); openfodder Source/Fodder.cpp `Video_Sleep`, `Interrupt_Sim`. Badge: yes. Belongs: display.md; symptoms/6-slow.md.
+- A picture written to the card from the present path (a script's screenshot, 192 KB PPM) costs about 6 pictures of that 4 s heartbeat: do not read a frame rate from a heartbeat that has one. Source: fodder-log of 86c1146. Badge: yes. Belongs: tanmatsu skill references/unattended.md.
+- Cannon Fodder 2's DOS music is DSMI "AMF" version 14 (`AMF\x0e`), 4-channel modules converted from MOD: a player for the 13 commands in use is 400 lines, and costs 27 to 34 ms of mixing a second at 44100 Hz on the badge. The format is described in OpenMPT's soundlib/Load_amf.cpp. Source: port/of_amf.cpp (86c1146). Badge: yes. Belongs: audio.md, music formats.
+- A module player can be checked without ears: render the same file with `ffmpeg -i x.AMF -f s16le` (ffmpeg with libopenmpt) and compare the level per 0.1 s and the strongest frequency per 0.5 s. The waveforms themselves do not correlate (a 0.7% pitch difference is enough). Left and right must be compared apart: a narrower stereo width looked like a 43 times louder channel. Source: host/amf2raw.cpp; this session's tools. Badge: no. Belongs: audio.md; diagnostics.md, "Test on the host first".
+- The engine's Paula mixer (from ScummVM, for the Amiga music) costs 112 to 181 ms a second on the badge at 44100 Hz, four to six times the AMF player. Source: fodder-log of 86c1146. Badge: yes. Belongs: audio.md.
+- `badge_look` gave an all-black picture five times on 2026-12-25, all of this app while its log said pictures were shown: check the camera with one picture of the launcher before a run that depends on it, and have the app write its own picture to the card as the fallback. Source: this session. Badge: yes. Belongs: tanmatsu skill references/unattended.md.
 - A GOG installer for Linux (`gog_*.sh`, makeself) is a zip archive after the script: `unzip -q installer.sh -d dir` opens it without running it (unzip warns about the extra bytes at the start and returns 1); the game is in `data/noarch/data`. Source: this port's scout. Badge: no. Belongs: choosing.md or storage-memory.md, game data.
 - Two sub-sessions of one coordinator session have the same identity for the tanmatsu MCP server: `badge_claim` of the second replaces the claim of the first without an error, `badge_status` shows the other's claim as "(yours)", and the first then gets "outside the SD folders of your claim" or "claim the badge first". A sub-session must read `badge_status` and compare the holder's name with its own before each badge step, and a coordinator must give the badge to one sub-session at a time. Source: this session, 2026-12-25 13:37, fodder-port and hexen2-port. Badge: yes. Belongs: shared-badge.md; mcp/tanmatsu_mcp.py (a claim by another holder name should fail or warn).
 - ImageMagick's policy on this machine refuses to write outside the current folder and to `-`: run `magick` in the folder of its output. Source: this session. Badge: no. Belongs: nowhere in the skill (machine note).
