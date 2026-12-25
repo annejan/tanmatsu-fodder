@@ -41,7 +41,6 @@ extern "C" {
 #include "tpk_sdlog.h"
 
 #include "of_input.h"
-#include "esp_app_desc.h"
 #include "esp_system.h"
 #include "of_platform.h"
 #include "of_script.h"
@@ -374,9 +373,7 @@ void of_tanmatsu_start(of_fatal_fn fatal) {
     scripted = script.load(OF_GAME_DIR "/script.txt");
     if (scripted) {
         ESP_LOGW(TAG, "Input from " OF_GAME_DIR "/script.txt");
-        char elf[17];
-        esp_app_get_elf_sha256(elf, sizeof(elf));
-        testLine("start: ELF %s, %s build, reset reason %d, internal %u free, PSRAM %u free", elf,
+        testLine("start: built %s, %s build, reset reason %d, internal %u free, PSRAM %u free", __DATE__ " " __TIME__,
 #ifdef OF_RELEASE
                  "release",
 #else
