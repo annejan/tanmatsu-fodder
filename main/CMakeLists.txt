@@ -9,12 +9,12 @@ idf_component_register(
 		nvs_flash
 		badge-bsp
 		pax-gfx
-		freesynd
+		openfodder
 		tpk_sdlog
 		tpk_crashlog
 	INCLUDE_DIRS
 		"."
 )
-if(FS_RELEASE)
-	target_compile_definitions(${COMPONENT_LIB} PRIVATE FS_RELEASE=1)
+if(OF_RELEASE)
+	target_compile_definitions(${COMPONENT_LIB} PRIVATE OF_RELEASE=1)
 endif()

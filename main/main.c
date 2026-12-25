@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Syndicate (FreeSynd) for the Tanmatsu: brings up the badge, reports a crash
-// of the previous run, finds the game data on the SD card and hands over to
-// the game (components/freesynd). From tanmatsu-homm2's main.c.
+// Cannon Fodder (OpenFodder) for the Tanmatsu: brings up the badge, reports a
+// crash of the previous run, finds the game data on the SD card and hands
+// over to the game (components/openfodder). From tanmatsu-syndicate's main.c.
 //
 // The order is the port kit's (examples/minimal/main/main.c): the crash
 // record first, then the SD log, the build stamp and the report. A run after
@@ -23,7 +23,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "fs_tanmatsu.h"
+#include "of_tanmatsu.h"
 #include "nvs_flash.h"
 #include "pax_fonts.h"
 #include "pax_gfx.h"
@@ -57,7 +57,7 @@ static bool screen_begin(pax_buf_t* fb, size_t* h_res, size_t* v_res) {
             break;
     }
     pax_background(fb, 0xFF000000);
-    pax_draw_text(fb, 0xFFD0A040, pax_font_sky_mono, 24, 48, 40, "Syndicate (FreeSynd)");
+    pax_draw_text(fb, 0xFFD0A040, pax_font_sky_mono, 24, 48, 40, "Cannon Fodder (OpenFodder)");
     return true;
 }
 
@@ -105,7 +105,7 @@ static void fatal_message(const char* message) {
 static esp_err_t mount_sd_card(void) {
     esp_err_t err = ESP_FAIL;
     for (int attempt = 0; attempt < 3; attempt++) {
-        err = bsp_storage_mount(BSP_STORAGE_TYPE_SDCARD, FS_SD_MOUNT);
+        err = bsp_storage_mount(BSP_STORAGE_TYPE_SDCARD, OF_SD_MOUNT);
         if (err == ESP_OK) {
             return ESP_OK;
         }
@@ -120,25 +120,34 @@ static bool exists(const char* path) {
     return stat(path, &st) == 0;
 }
 
-#define DATA_HELP                                    \
-    "Copy the files of the folder DATA of\n"         \
-    "Syndicate or Syndicate Plus (the GOG release\n" \
-    "works) to the folder\n" FS_FOLDER "/data on the SD card."
+#define DATA_HELP                                                 \
+    "On the SD card, in the folder " OF_FOLDER ":\n"               \
+    "  Data/Dos_CD/CF_ENG.DAT     of Cannon Fodder\n"             \
+    "  Data/Dos2_CD/              CF_ENG.DAT and the .SMP and\n"  \
+    "                             .AMF files of Cannon Fodder 2\n" \
+    "  Campaigns/                 the .ofc files of OpenFodder\n"  \
+    "The GOG releases work. One of the two games is enough."
 
-// One file of each kind that the game cannot start without. FAT does not
-// tell upper case from lower case.
+// What is missing for a game that can start: one of the two games, and its
+// campaign file. FAT does not tell upper case from lower case.
 static const char* missing_file(void) {
-    static const char* const names[] = {"HPAL01.DAT",  "HSPR-0.DAT", "HSPR-0.TAB", "HELE-0.ANI", "HFRA-0.ANI",
-                                        "HSTA-0.ANI",  "HBLK01.DAT", "COL01.DAT",  "MAP01.DAT",  "MISS01.DAT",
-                                        "MFNT-0.DAT",  "MSPR-0.DAT", "MTITLE.DAT", "SOUND-0.DAT", "SYNGAME.XMI"};
-    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
-        char path[64];
-        snprintf(path, sizeof(path), FS_DATA_DIR_SD "/%s", names[i]);
-        if (!exists(path)) {
-            return names[i];
+    static const struct {
+        const char* data;
+        const char* campaign;
+    } games[] = {
+        {OF_GAME_DIR "/Data/Dos_CD/CF_ENG.DAT", OF_GAME_DIR "/Campaigns/Cannon Fodder.ofc"},
+        {OF_GAME_DIR "/Data/Dos2_CD/CF_ENG.DAT", OF_GAME_DIR "/Campaigns/Cannon Fodder 2.ofc"},
+    };
+    const char* missing = "Data/Dos_CD/CF_ENG.DAT";
+    for (size_t i = 0; i < sizeof(games) / sizeof(games[0]); i++) {
+        if (exists(games[i].data)) {
+            if (exists(games[i].campaign)) {
+                return NULL;
+            }
+            missing = games[i].campaign + sizeof(OF_GAME_DIR);
         }
     }
-    return NULL;
+    return missing;
 }
 
 void app_main(void) {
@@ -169,10 +178,11 @@ void app_main(void) {
         return;
     }
 
-    mkdir(FS_GAME_DIR, 0777);
-#ifndef FS_RELEASE
+    mkdir(OF_GAME_DIR, 0777);
+    mkdir(OF_GAME_DIR "/Saves", 0777);
+#ifndef OF_RELEASE
     // No serial console on the Tanmatsu: the log goes to the card.
-    tpk_sdlog_start(FS_GAME_DIR "/freesynd-log.txt", FS_GAME_DIR "/freesynd-log.old.txt");
+    tpk_sdlog_start(OF_GAME_DIR "/fodder-log.txt", OF_GAME_DIR "/fodder-log.old.txt");
 #endif
     esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN);
 
@@ -180,7 +190,7 @@ void app_main(void) {
     const esp_app_desc_t* app = esp_app_get_description();
     char                  elf[17];
     esp_app_get_elf_sha256(elf, sizeof(elf));
-    ESP_LOGI(TAG, "FreeSynd for Tanmatsu %s, ELF %s", app->version, elf);
+    ESP_LOGI(TAG, "OpenFodder for Tanmatsu %s, ELF %s", app->version, elf);
 
     // A crash early in start-up must not take its own report with it.
     tpk_crashlog_report();
@@ -203,5 +213,5 @@ void app_main(void) {
 
     show_screen("Loading...", "Power button: leave the game");
     tpk_sdlog_flush();
-    fs_tanmatsu_start(fatal_message);
+    of_tanmatsu_start(fatal_message);
 }

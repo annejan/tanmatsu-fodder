@@ -53,20 +53,21 @@ CONFIG_FATFS_MAX_LFN=255
 CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
 CONFIG_FREERTOS_USE_TRACE_FACILITY=y
 
-# FreeSynd: the engine's static data goes to PSRAM (components/freesynd/
-# linker.lf), the game task's stack too, and only small allocations
+# OpenFodder: the engine's static data goes to PSRAM (components/openfodder/
+# linker.lf), the stacks of its two threads too, and only small allocations
 # stay in internal RAM (scaffold.md, sdkconfig audit).
 CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y
 CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512
 CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE=n
 
-# The engine uses dynamic_cast, and throws and catches exceptions.
+# The engine throws and catches exceptions (JSON, the options).
 CONFIG_COMPILER_CXX_EXCEPTIONS=y
 CONFIG_COMPILER_CXX_RTTI=y
 
-# port/fs_tanmatsu.cpp waits for the panel in steps of one tick.
+# The engine waits for its 50 Hz tick in steps of SDL_Delay(1).
 CONFIG_FREERTOS_HZ=1000
 
-# The start reads all sprites from the card without one frame.
-CONFIG_TPK_CRASHLOG_STALL_SECONDS=60
+
+# The heartbeat line says how idle each core was.
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y

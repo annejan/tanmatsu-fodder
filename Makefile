@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 # SPDX-License-Identifier: CC0-1.0
 #
-# tanmatsu-syndicate: the Makefile of tanmatsu-port-kit's examples/minimal,
-# by way of tanmatsu-homm2, for the Tanmatsu only, with the badge
+# tanmatsu-fodder: the Makefile of tanmatsu-port-kit's examples/minimal,
+# by way of tanmatsu-syndicate, for the Tanmatsu only, with the badge
 # targets from port-kit.mk.
 # There are no flash, flashmonitor, erase or monitor targets of its own: a
 # Tanmatsu app goes on the badge over badgelink, never over a serial port.
@@ -12,14 +12,14 @@
 DEVICE ?= tanmatsu
 
 # Application metadata
-APP_SLUG ?= com.annejan.freesynd
-APP_TITLE ?= Syndicate
+APP_SLUG ?= com.annejan.fodder
+APP_TITLE ?= Cannon Fodder
 APP_REVISION ?= 1
 APP_DIR ?= /int/apps/$(APP_SLUG)
 
 # Build parameters
 # RELEASE=1: no log or console (sdkconfigs/release, which keeps the crash
-# record), in a build folder of its own, with FS_RELEASE defined.
+# record), in a build folder of its own, with OF_RELEASE defined.
 RELEASE ?= 0
 ifeq ($(RELEASE), 1)
 VARIANT := -release
@@ -46,7 +46,7 @@ else
 $(error "This port runs on the Tanmatsu only: DEVICE=tanmatsu")
 endif
 
-IDF_PARAMS := -B $(BUILD) -DFS_RELEASE=$(RELEASE) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET)
+IDF_PARAMS := -B $(BUILD) -DOF_RELEASE=$(RELEASE) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET)
 
 export IDF_PATH
 export IDF_TOOLS_PATH
@@ -92,6 +92,6 @@ clean:
 fullclean: clean
 	rm -rf build managed_components
 
-APP_EXECUTABLE ?= freesynd.bin
+APP_EXECUTABLE ?= fodder.bin
 
 include port-kit/port-kit.mk
