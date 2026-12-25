@@ -20,7 +20,10 @@
 #include <cstdio>
 #include <cstring>
 #include <mutex>
+#include <new>
+#include <vector>
 
+#include "of_amf.h"
 #include "of_platform.h"
 
 struct SDL_RWops {
@@ -29,7 +32,7 @@ struct SDL_RWops {
 };
 
 struct Mix_Music {
-    int unused;
+    OfAmf song;
 };
 
 namespace {
@@ -48,6 +51,10 @@ std::recursive_mutex lock;
 Channel              channels[kChannels];
 void (*finished)(int);
 bool mixerOpen, started;
+
+Mix_Music* music;  // the one that plays, or nullptr
+int        musicVolume = 128;
+int        fadeFrames, fadeLeft;  // Mix_FadeOutMusic: of how many frames, how many are left
 
 SDL_AudioCallback deviceCallback;
 void*             deviceUser;
@@ -88,6 +95,26 @@ void fill(int16_t* out, int frames) {
                 out[i * 2 + ch] = (int16_t)(sum > 32767 ? 32767 : (sum < -32768 ? -32768 : sum));
             }
             c.pos += step;
+        }
+    }
+    if (music != nullptr && music->song.playing()) {
+        voices++;
+        if (fadeFrames == 0) {
+            music->song.render(out, frames, OFP_AUDIO_RATE, musicVolume);
+        } else {
+            // In pieces of 5 ms, each a little softer.
+            int done = 0;
+            while (done < frames && fadeLeft > 0) {
+                const int piece = frames - done < OFP_AUDIO_RATE / 200 ? frames - done : OFP_AUDIO_RATE / 200;
+                music->song.render(out + done * 2, piece, OFP_AUDIO_RATE,
+                                   (int)((int64_t)musicVolume * fadeLeft / fadeFrames));
+                done += piece;
+                fadeLeft -= piece < fadeLeft ? piece : fadeLeft;
+            }
+            if (fadeLeft == 0) {
+                music->song.stop();
+                fadeFrames = 0;
+            }
         }
     }
     ofp_count_mix(ofp_micros() - t0, voices);
@@ -369,26 +396,71 @@ int Mix_Volume(int channel, int volume) {
 }
 
 Mix_Music* Mix_LoadMUS(const char* file) {
-    static int told;
-    if (told++ < 4) {
-        ofp_log("mixer: no player for the music file %s", file);
+    // The music of Cannon Fodder 2: a module of at most 351 KB. Cannon
+    // Fodder asks for WAV files that no release of the game has.
+    std::vector<uint8_t> data;
+    FILE*                f = fopen(file, "rb");
+    if (f != nullptr) {
+        uint8_t part[4096];
+        size_t  got;
+        while ((got = fread(part, 1, sizeof(part), f)) > 0 && data.size() < 4u * 1024 * 1024) {
+            data.insert(data.end(), part, part + got);
+        }
+        fclose(f);
     }
-    return nullptr;
+    Mix_Music* m = new (std::nothrow) Mix_Music;
+    if (m == nullptr || !m->song.load(data.data(), data.size())) {
+        static int told;
+        if (told++ < 4) {
+            ofp_log("mixer: no music from %s (%u bytes)", file, (unsigned)data.size());
+        }
+        delete m;
+        return nullptr;
+    }
+    return m;
 }
 
-void Mix_FreeMusic(Mix_Music*) {
+void Mix_FreeMusic(Mix_Music* m) {
+    if (m == nullptr) {
+        return;
+    }
+    {
+        std::lock_guard<std::recursive_mutex> guard(lock);
+        if (music == m) {
+            music = nullptr;
+        }
+    }
+    delete m;
 }
 
-int Mix_PlayMusic(Mix_Music*, int) {
-    return -1;
+int Mix_PlayMusic(Mix_Music* m, int loops) {
+    if (m == nullptr) {
+        return -1;
+    }
+    std::lock_guard<std::recursive_mutex> guard(lock);
+    music      = m;
+    fadeFrames = 0;
+    m->song.start(loops < 0);
+    startOutput();
+    return 0;
 }
 
 int Mix_VolumeMusic(int volume) {
-    return volume;
+    std::lock_guard<std::recursive_mutex> guard(lock);
+    const int before = musicVolume;
+    if (volume >= 0) {
+        musicVolume = volume > 128 ? 128 : volume;
+    }
+    return before;
 }
 
-int Mix_FadeOutMusic(int) {
-    return 0;
+int Mix_FadeOutMusic(int ms) {
+    std::lock_guard<std::recursive_mutex> guard(lock);
+    if (music == nullptr || !music->song.playing()) {
+        return 0;
+    }
+    fadeFrames = fadeLeft = ms <= 0 ? 1 : (int)((int64_t)OFP_AUDIO_RATE * ms / 1000);
+    return 1;
 }
 
 }  // extern "C"

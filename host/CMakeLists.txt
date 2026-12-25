@@ -34,3 +34,7 @@ if(SANITIZE)
     target_compile_options(ofhost PRIVATE -fsanitize=address,undefined -fno-sanitize=vptr)
     target_link_options(ofhost PRIVATE -fsanitize=address,undefined)
 endif()
+
+# A module of Cannon Fodder 2 to a file of sound, to compare with another player.
+add_executable(amf2raw amf2raw.cpp ${OF_BASE}/port/of_amf.cpp)
+target_include_directories(amf2raw PRIVATE ${OF_BASE}/port)

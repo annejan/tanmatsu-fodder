@@ -19,6 +19,7 @@ list(FILTER OF_SRCS EXCLUDE REGEX "/(Start_Emscripten|ScriptingEngine|duktape|du
 set(OF_PORT_SRCS
     ${OF_BASE}/port/of_sdl.cpp
     ${OF_BASE}/port/of_mixer.cpp
+    ${OF_BASE}/port/of_amf.cpp
     ${OF_BASE}/port/of_scripting.cpp
     ${OF_BASE}/port/of_surface.cpp
     ${OF_BASE}/port/of_script.cpp

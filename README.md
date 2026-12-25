@@ -5,7 +5,7 @@ Cannon Fodder and Cannon Fodder 2 (Sensible Software, 1993 and 1994), on the
 [Tanmatsu](https://tanmatsu.cloud) badge (ESP32-P4, 800x480, no GPU).
 
 **Status:** a first build. It runs on the badge at the game's own 50 pictures
-a second, with the sound effects and without music. A script has walked
+a second, with the sound effects and, for Cannon Fodder 2, the music. A script has walked
 through the menus into the first mission; no person has played it yet.
 `NOTES.md` has what was measured and what is open.
 
@@ -32,6 +32,24 @@ Saved games go into `/fodder/Saves`, and, in a debug build, the log
 `/fodder/args.txt` can hold options, one on each line: OpenFodder's own
 (`--skipintro`, `--cheats`, `--columns` and `25`, `--rows` and `15`) and
 `--port-square` (square pixels, a wider picture).
+
+## Music
+
+The engine chooses by the files in a game's data folder:
+
+- **Cannon Fodder 2, the DOS music**: the seven `.AMF` files of the game.
+  The port has its own player for them
+  (`components/openfodder/port/of_amf.cpp`).
+- **The Amiga music, for either game**: when the folder also has the Amiga
+  version's music files (`JON.INS`, `JON.SNG` and the others, 0.5 MB for each
+  game), the engine plays those, with its own copy of the Amiga's sound chip,
+  and the effects stay. For Cannon Fodder this is the only music: the DOS
+  version's music is not in a form the engine can play. To go back to the
+  DOS sound, take `JON.INS` out of the folder.
+
+The Amiga files are part of the Amiga games. OpenFodder's data repository
+has them in `Data/Dos_CD` and `Data/Dos2_CD`, with no licence: this port does
+not contain them.
 
 ## Keys
 

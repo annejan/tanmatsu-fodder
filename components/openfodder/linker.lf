@@ -18,5 +18,6 @@ entries:
         of_mixer (default)
         of_input (default)
         of_script (default)
+        of_amf (default)
         of_tanmatsu (default)
         usb_mouse (default)
