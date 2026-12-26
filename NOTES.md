@@ -21,7 +21,14 @@ not there during that work. The owner played it on 2026-12-26: see "Playtest by 
    what you want on your card, and what may the README tell other people? Now it says where they are and that
    they have no licence. The same files for Cannon Fodder 2 are not on the card: with them the engine plays
    the Amiga music and not the DOS modules. They ran on the PC only.
-2. **The campaign files.** `Campaigns/Cannon Fodder.ofc` and `Cannon Fodder 2.ofc` (JSON: mission names, map
+2. **The campaign files stop the release (2026-12-26).** The game cannot start without them: the campaign
+   menu lists a game only when its `.ofc` file is there (`cResourceMan::isCampaignAvailable`), `main.c` says
+   "Game data not found" without one, and upstream's INSTALL.md says the campaign information "is required
+   to play" and comes from its data pack. That data pack (github.com/OpenFodder/data) has no licence. The
+   0.1.0 preparation keeps the files out of the repository, the release and the store entry, and the README
+   sends the player to upstream's data pack, as upstream's own install text does. Is that enough to publish,
+   or do you want to ask upstream for a licence first, or embed the two files?
+   Earlier text of this question: **The campaign files.** `Campaigns/Cannon Fodder.ofc` and `Cannon Fodder 2.ofc` (JSON: mission names, map
    names, goals) come from https://github.com/OpenFodder/data (070a608), which has no licence file. They are
    on the badge's card now. May they go into the app or the store package, or does the user copy them?
 3. **The shape of the picture.** Now: 320x200 shown as 4:3, 640x480 in the middle of the panel (pixels 1.2
@@ -183,12 +190,14 @@ the card.
 
 - 2026-12-26, about 01:00, on the badge: the release build of 25 December 17:29 (25 pages). The owner's
   words: "Cannon Fodder is AWEOSME".
-- Details not given: which game (1 or 2), which input (the badge's keys or a USB mouse), which music.
+- Asked which game, which input (keys or USB mouse) and which music, the owner said: "Both one 2 and
+  everything . .". So: both games were played by the owner. Input and music are "everything", in their
+  words; no single key, the mouse or one kind of music is confirmed beyond that.
 
 ## Not verified
 
-- The owner has played it ("Playtest by the owner"), but has not said which game, which input or which
-  music. So these are still not confirmed one by one: the keys, a USB mouse, the sound by ear, a whole mission.
+- The owner has played both games ("Playtest by the owner": "Both one 2 and everything . ."). Not confirmed
+  one by one beyond those words: each key, a USB mouse, each kind of music, a whole mission.
 - The panel itself: the camera saw nothing (above). That the display task shows the buffer is known only from
   the kit's counter ("shown" rises, "replaced 0").
 - The power button's way out; the pointer by the arrow keys; a USB mouse (one was plugged in and found, not

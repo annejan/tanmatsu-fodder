@@ -1,6 +1,6 @@
 {
   "name": "Cannon Fodder",
-  "description": "Cannon Fodder and Cannon Fodder 2 on the OpenFodder engine. Bring your own data - CF_ENG.DAT of the DOS CD or GOG release in /fodder/Data/Dos_CD on the SD card - see the README.",
+  "description": "Cannon Fodder and Cannon Fodder 2 on the OpenFodder engine with sound and music. Keys or a USB mouse. Bring your own data - the DOS CD or GOG files and the OpenFodder campaign files in /fodder on the SD card - see the README.",
   "repository_url": "https://github.com/annejan/tanmatsu-fodder",
   "categories": [
     "games"
@@ -11,7 +11,7 @@
     "32x32": "icon32.png",
     "64x64": "icon64.png"
   },
-  "author": "Open Fodder team - Tanmatsu port by Anne Jan Brouwer",
+  "author": "Sensible Software, Open Fodder team - Tanmatsu port by Anne Jan Brouwer",
   "license_type": "GPL-3.0-or-later AND GPL-2.0-or-later AND MIT AND Zlib AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause",
   "license_file": "LICENSE",
   "application": [

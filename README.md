@@ -4,30 +4,46 @@
 Cannon Fodder and Cannon Fodder 2 (Sensible Software, 1993 and 1994), on the
 [Tanmatsu](https://tanmatsu.cloud) badge (ESP32-P4, 800x480, no GPU).
 
-**Status:** a first build. It runs on the badge at the game's own 50 pictures
-a second, with the sound effects and, for Cannon Fodder 2, the music. A script has walked
-through the menus into the first mission, and the owner has played the
-release build on the badge ("Cannon Fodder is AWEOSME").
-`NOTES.md` has what was measured and what is open.
+**Status:** version 0.1.0. Both games run on the badge at the game's own 50
+pictures a second, with sound effects and music. The owner has played both
+games on the badge; scripted runs did the measuring (`NOTES.md`). Random maps
+are not in.
+
+The app for the badge is on the
+[releases page](https://github.com/annejan/tanmatsu-fodder/releases).
 
 You need your own copy of the game. The app and this repository contain no
 game data.
 
 ## Game data
 
-In the folder `/fodder` on the SD card:
+Everything goes into the folder `/fodder` on the SD card. One of the two games
+is enough.
 
-| Path | What | From |
+**1. The game, from your own copy.** The GOG installers for Linux
+(`gog_cannon_fodder_*.sh`, `gog_cannon_fodder_2_*.sh`) are zip archives:
+`unzip` opens them, and the files are in `data/noarch/data`. From a DOS CD
+they are the same files.
+
+| Game | Copy | To |
 |---|---|---|
-| `Data/Dos_CD/CF_ENG.DAT` | Cannon Fodder (1.2 MB) | the DOS CD or the GOG release |
-| `Data/Dos2_CD/` | Cannon Fodder 2: `CF_ENG.DAT` and the 14 `.SMP` and 7 `.AMF` files (1.4 MB) | the DOS CD or the GOG release |
-| `Campaigns/Cannon Fodder.ofc`, `Campaigns/Cannon Fodder 2.ofc` | the mission lists | [OpenFodder's data repository](https://github.com/OpenFodder/data) |
+| Cannon Fodder | `CF_ENG.DAT` (1.2 MB) | `/fodder/Data/Dos_CD/` |
+| Cannon Fodder 2 | `CF_ENG.DAT`, the 14 `.SMP` files and the 7 `.AMF` files (1.4 MB) | `/fodder/Data/Dos2_CD/` |
 
-One of the two games is enough. The GOG installers for Linux are zip
-archives: `unzip` opens them, and the files are in `data/noarch/data`.
+**2. The campaign files, from OpenFodder.** The game does not start without
+them: they hold the list of missions, which is not in the game's data files.
+They are in OpenFodder's data pack
+(https://github.com/OpenFodder/data, folder `Campaigns`), as OpenFodder's own
+install text says. This app does not contain them: that repository has no
+licence.
 
-Without the files the app says what it misses and goes back to the launcher.
-Saved games go into `/fodder/Saves`, and, in a debug build, the log
+| Game | Copy | To |
+|---|---|---|
+| Cannon Fodder | `Cannon Fodder.ofc` | `/fodder/Campaigns/` |
+| Cannon Fodder 2 | `Cannon Fodder 2.ofc` | `/fodder/Campaigns/` |
+
+Without the files the app says which one it misses and goes back to the
+launcher. Saved games go into `/fodder/Saves`, and, in a debug build, the log
 (`fodder-log.txt`) into `/fodder`.
 
 A `/fodder/script.txt` with lines plays input at set times, for a test with
@@ -48,13 +64,14 @@ The engine chooses by the files in a game's data folder:
 - **The Amiga music, for either game**: when the folder also has the Amiga
   version's music files (`JON.INS`, `JON.SNG` and the others, 0.5 MB for each
   game), the engine plays those, with its own copy of the Amiga's sound chip,
-  and the effects stay. For Cannon Fodder this is the only music: the DOS
-  version's music is not in a form the engine can play. To go back to the
-  DOS sound, take `JON.INS` out of the folder.
+  and the effects stay. To go back to the DOS sound, take `JON.INS` out of
+  the folder.
+- **Cannon Fodder without the Amiga files** has sound effects and no music:
+  the DOS version's music is not in a form the engine can play.
 
-The Amiga files are part of the Amiga games. OpenFodder's data repository
-has them in `Data/Dos_CD` and `Data/Dos2_CD`, with no licence: this port does
-not contain them.
+The Amiga files are part of the Amiga games. OpenFodder's data pack has them
+in `Data/Dos_CD` and `Data/Dos2_CD`, with no licence: this app does not
+contain them. Copy them to the same folders on the card, beside `CF_ENG.DAT`.
 
 ## Keys
 
@@ -72,7 +89,9 @@ not contain them.
 | Volume keys | volume |
 | Power button | leave the game |
 
-A USB mouse on the USB-A port works too.
+The pointer moves 1 pixel a step at first and faster while an arrow is held.
+A USB mouse on the USB-A port works too: its left and right buttons are the
+game's.
 
 ## Build
 
