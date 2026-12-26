@@ -6,7 +6,8 @@ Cannon Fodder and Cannon Fodder 2 (Sensible Software, 1993 and 1994), on the
 
 **Status:** a first build. It runs on the badge at the game's own 50 pictures
 a second, with the sound effects and, for Cannon Fodder 2, the music. A script has walked
-through the menus into the first mission; no person has played it yet.
+through the menus into the first mission, and the owner has played the
+release build on the badge ("Cannon Fodder is AWEOSME").
 `NOTES.md` has what was measured and what is open.
 
 You need your own copy of the game. The app and this repository contain no

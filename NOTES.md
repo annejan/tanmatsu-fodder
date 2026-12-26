@@ -1,7 +1,7 @@
 # Notes: Cannon Fodder 1 and 2 on the Tanmatsu (OpenFodder)
 
 The first session wrote this on 2026-12-25, as a sub-session of the owner's coordinator session. The owner was
-not there: nobody has played this port.
+not there during that work. The owner played it on 2026-12-26: see "Playtest by the owner".
 
 ## The owner's answers
 
@@ -179,9 +179,16 @@ After the round: the app is deleted from AppFS (107 pages free, only Graceloader
 games stays on the card, `args.txt` and `script.txt` are comment-only, `fodder-test.txt` (33 KB) is on
 the card.
 
+## Playtest by the owner
+
+- 2026-12-26, about 01:00, on the badge: the release build of 25 December 17:29 (25 pages). The owner's
+  words: "Cannon Fodder is AWEOSME".
+- Details not given: which game (1 or 2), which input (the badge's keys or a USB mouse), which music.
+
 ## Not verified
 
-- No person has played it: not the keys, not a USB mouse, not the sound by ear, not a whole mission.
+- The owner has played it ("Playtest by the owner"), but has not said which game, which input or which
+  music. So these are still not confirmed one by one: the keys, a USB mouse, the sound by ear, a whole mission.
 - The panel itself: the camera saw nothing (above). That the display task shows the buffer is known only from
   the kit's counter ("shown" rises, "replaced 0").
 - The power button's way out; the pointer by the arrow keys; a USB mouse (one was plugged in and found, not
