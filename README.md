@@ -96,8 +96,9 @@ game's.
 ## Build
 
 ```
-git clone --recursive https://github.com/annejan/tanmatsu-fodder
+git clone https://github.com/annejan/tanmatsu-fodder
 cd tanmatsu-fodder
+git submodule update --init    # not --recursive: OpenFodder's own submodule is its data pack
 make badgelink                 # once: the upload tool
 make build DEVICE=tanmatsu
 make install DEVICE=tanmatsu   # over badgelink, with the launcher running

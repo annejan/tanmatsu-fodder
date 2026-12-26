@@ -11,9 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          submodules: recursive
+          submodules: true
       # OpenFodder and the port kit are submodules; REUSE.toml gives their
-      # licences.
+      # licences. Not recursive: OpenFodder's own submodule is its data pack,
+      # which has no licence and is not used.
       - uses: fsfe/reuse-action@v6
         with:
           args: --include-submodules lint
@@ -28,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          submodules: recursive
+          submodules: true
       - name: Build
         shell: bash
         run: |
