@@ -194,6 +194,24 @@ the card.
   everything . .". So: both games were played by the owner. Input and music are "everything", in their
   words; no single key, the mouse or one kind of music is confirmed beyond that.
 
+## Release 0.1.0 (2026-12-26)
+
+- The owner on the campaign files and the history: "as is unless it has "bad" things in there". The whole
+  history was checked before the push (every blob by size, file names, and a search of every commit for
+  game data, tokens, keys, home paths and session links): nothing found, pushed as it was.
+- https://github.com/annejan/tanmatsu-fodder, tag `v0.1.0` (ae57843). CI built `fodder-tanmatsu.bin`:
+  1578960 bytes, 25 pages, SHA-256 3ab9946f37f4ebe67f577e6e39a1a8e7951052bd4760a90c9a0ff99ef81ef85f. It is
+  not byte-equal to a local build of the same commit (same size).
+- That CI binary was installed on the badge and started once with a script that quits after 18 s: it came
+  up, the microphone heard the intro's music (-48 to -52 dBFS, the room -62), it left for the launcher. It
+  stays installed.
+- Since the release build of 25 December 17:29 that the owner played (93435b2) no code changed: `git diff
+  --stat 93435b2 v0.1.0` has README, NOTES, CHANGELOG, REUSE.toml, metadata text and the CI file.
+- Store: Nicolai-Electronics/app-repository pull request 366, "Add Cannon Fodder 0.1.0", from the owner's
+  fork, branch `add-fodder-0.1.0`. Not merged by this session.
+- Out of the repository, the release and the store entry: the two campaign files and the Amiga music files
+  (no licence). The README sends the player to OpenFodder's data pack.
+
 ## Not verified
 
 - The owner has played both games ("Playtest by the owner": "Both one 2 and everything . ."). Not confirmed
@@ -237,6 +255,9 @@ the card.
 - A release build has no log and no console, so a test with nobody there needs its own record: here a script on the card switches on a 4 s line in a file on the card (frame rate, ticks, free and least-ever heap, stack mark, reset reason at the start, "quitting" at the end), and main.c adds a line when the crash record says the run before crashed. With that, install, both games, three exits and a 10 minute soak of the release build took 27 minutes of badge time. Source: port/of_tanmatsu.cpp `testLine`, main/main.c (f537d8a). Badge: yes. Belongs: tanmatsu skill references/unattended.md; release.md.
 - OpenFodder's quit is `exit(0)` from the game thread while its timer thread still runs: on a PC build that is "terminate called without an active exception"; on the badge `-Wl,--wrap=exit` goes straight to the launcher and never runs the destructors. Source: openfodder Source/Fodder.cpp:19231; port/of_tanmatsu.cpp `__wrap_exit`. Badge: yes (three exits). Belongs: scaffold/patching.md.
 - `badge_status` showed more minutes left than the claim could have (10 of 15 after 10 minutes): do not plan on its number, keep your own clock. Source: this session, 17:28. Badge: yes. Belongs: shared-badge.md; mcp/tanmatsu_mcp.py.
+- The sibling CI's `fsfe/reuse-action` with `--include-submodules lint` fails a port whose LICENSES/ has a text that only the linked ESP-IDF libraries use (Apache-2.0: "unused licence"). tanmatsu-syndicate's `tools/reuse-check.sh` (reuse 6.3.0, the unused list filtered) is the step to copy. Also: `submodules: recursive` in CI and `git clone --recursive` in a README pull an engine's own submodules; OpenFodder's is its unlicensed data pack. Use one level. Source: .github/workflows/build.yml (e2fc801, ae57843); CI run 51868964723. Badge: no. Belongs: release.md, checklist; scaffold.md.
+- A local release build and the CI build of the same commit were the same size and not byte-equal: the binary to test on the badge before the pull request is the CI one. Source: this release. Badge: yes. Belongs: release.md.
+- A release build with no console cannot be left by a script-less start with nobody at the badge: for the "start it once" check before a release, a script on the card with one `quit` line brings the launcher back, and the card record shows the start. Source: this release. Badge: yes. Belongs: release.md; tanmatsu skill references/unattended.md.
 - A GOG installer for Linux (`gog_*.sh`, makeself) is a zip archive after the script: `unzip -q installer.sh -d dir` opens it without running it (unzip warns about the extra bytes at the start and returns 1); the game is in `data/noarch/data`. Source: this port's scout. Badge: no. Belongs: choosing.md or storage-memory.md, game data.
 - Two sub-sessions of one coordinator session have the same identity for the tanmatsu MCP server: `badge_claim` of the second replaces the claim of the first without an error, `badge_status` shows the other's claim as "(yours)", and the first then gets "outside the SD folders of your claim" or "claim the badge first". A sub-session must read `badge_status` and compare the holder's name with its own before each badge step, and a coordinator must give the badge to one sub-session at a time. Source: this session, 2026-12-25 13:37, fodder-port and hexen2-port. Badge: yes. Belongs: shared-badge.md; mcp/tanmatsu_mcp.py (a claim by another holder name should fail or warn).
 - ImageMagick's policy on this machine refuses to write outside the current folder and to `-`: run `magick` in the folder of its output. Source: this session. Badge: no. Belongs: nowhere in the skill (machine note).
