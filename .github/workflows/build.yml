@@ -10,14 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: true
-      # OpenFodder and the port kit are submodules; REUSE.toml gives their
-      # licences. Not recursive: OpenFodder's own submodule is its data pack,
-      # which has no licence and is not used.
-      - uses: fsfe/reuse-action@v6
-        with:
-          args: --include-submodules lint
+      # The repository's own files. The submodules (OpenFodder, port-kit)
+      # keep their own licence files; REUSE.toml names the licences of the
+      # parts of them that are built into the app. tools/reuse-check.sh says
+      # why it is not plain `reuse lint`.
+      - run: pipx install reuse==6.3.0
+      - run: tools/reuse-check.sh
 
   build:
     runs-on: ubuntu-latest
